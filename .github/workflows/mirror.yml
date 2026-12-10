@@ -1,5 +1,7 @@
 # .github/workflows/mirror.yml in signnow/java-sample-app (public).
-# Pushes main and tags to the private copy SignNowInc/java-sample-app, where Snyk scans it.
+# Pushes main to branch public-main and tags to the private copy SignNowInc/java-sample-app,
+# where Snyk scans it. main there is protected by org rulesets (PR + Snyk checks, no force-push),
+# so the private repo's mirror-pr workflow opens a PR public-main -> main.
 # Setup (needs admin): an SSH key pair; public half = deploy key with write access on
 # SignNowInc/java-sample-app; private half = secret MIRROR_DEPLOY_KEY in signnow/java-sample-app.
 # Until the secret exists the job skips, so the file is safe to merge first.
@@ -34,5 +36,5 @@ jobs:
       - if: env.HAS_KEY == 'true'
         run: |
           git remote add mirror git@github.com:SignNowInc/java-sample-app.git
-          git push mirror refs/remotes/origin/main:refs/heads/main --force
+          git push mirror refs/remotes/origin/main:refs/heads/public-main --force
           git push mirror --tags --force
