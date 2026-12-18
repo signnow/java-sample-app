@@ -89,6 +89,26 @@
 </div>
 
 <script>
+        // Values from the URL or from an API response never go into HTML as markup:
+        // the HTML holds empty slots, and the values go in as plain text.
+        function fillSlots(element, values) {
+            element.querySelectorAll('[data-slot]').forEach((slot, index) => {
+                slot.textContent = String(values[index] ?? '');
+                slot.removeAttribute('data-slot');
+            });
+        }
+
+        // Redirect only to this app or to a signNow page.
+        const SIGNNOW_ORIGINS = ['https://app.signnow.com', 'https://app-eval.signnow.com'];
+        function safeUrl(value) {
+            const url = new URL(String(value), window.location.origin);
+            const origin = url.origin === window.location.origin
+                ? window.location.origin
+                : SIGNNOW_ORIGINS.find(allowed => allowed === url.origin);
+            if (!origin) throw new Error('Unexpected redirect URL');
+            return origin + url.pathname + url.search + url.hash;
+        }
+
     /**
      * Helper: Get URL query param
      */
@@ -147,7 +167,7 @@
                 const data = await response.json();
 
                 // Redirect directly to the embedded editor link
-                window.location.href = data.edit_link;
+                window.location.href = safeUrl(data.edit_link);
             } catch (error) {
                 alert('Error creating Document Group');
                 console.error(error);
@@ -191,7 +211,7 @@
 
             if (signingLink) {
                 // Redirect to signing link
-                window.location.href = signingLink;
+                window.location.href = safeUrl(signingLink);
             } else {
                 throw new Error('No signing link received');
             }
@@ -227,7 +247,7 @@
                 if (!response.ok) throw new Error('Request failed');
                 const data = await response.json();
                 const signingLink = data.signing_link;
-                window.location.href = signingLink;
+                window.location.href = safeUrl(signingLink);
             } catch (error) {
                 console.error(error);
                 alert('Error creating embedded invite');
@@ -280,12 +300,12 @@
                         li.innerHTML = `
                             <div class="status-wrapper">
                                 <div class="status-info">
-                                    <strong>${doc.name}</strong>
-                                    <span class="status-date">${doc.timestamp || ''}</span>
+                                    <strong><span data-slot></span></strong>
+                                    <span class="status-date"><span data-slot></span></span>
                                 </div>
                             </div>
                             <div class="status-container">
-                                <div class="status-badge">&#9679; <span>${doc.status}</span></div>
+                                <div class="status-badge">&#9679; <span><span data-slot></span></span></div>
                             </div>
                             <div>
                                 <button class="button-outlined download-document">Download Document</button>
@@ -296,6 +316,7 @@
                                 </button>
                             </div>
                         `;
+                        fillSlots(li, [doc.name, doc.timestamp || '', doc.status]);
 
                         li.querySelector('.download-document').addEventListener('click', async () => {
                             try {

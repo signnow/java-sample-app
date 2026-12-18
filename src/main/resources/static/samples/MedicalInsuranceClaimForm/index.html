@@ -61,6 +61,26 @@
 <div class="copyright gray--700 mt-3">Copyright (c) 2025 airSlate, Inc., SignNow API Sample Application v3.0</div>
 
 <script>
+        // Values from the URL or from an API response never go into HTML as markup:
+        // the HTML holds empty slots, and the values go in as plain text.
+        function fillSlots(element, values) {
+            element.querySelectorAll('[data-slot]').forEach((slot, index) => {
+                slot.textContent = String(values[index] ?? '');
+                slot.removeAttribute('data-slot');
+            });
+        }
+
+        // Redirect only to this app or to a signNow page.
+        const SIGNNOW_ORIGINS = ['https://app.signnow.com', 'https://app-eval.signnow.com'];
+        function safeUrl(value) {
+            const url = new URL(String(value), window.location.origin);
+            const origin = url.origin === window.location.origin
+                ? window.location.origin
+                : SIGNNOW_ORIGINS.find(allowed => allowed === url.origin);
+            if (!origin) throw new Error('Unexpected redirect URL');
+            return origin + url.pathname + url.search + url.hash;
+        }
+
     /**
      * Handles dynamic page rendering and initialization based on the `page` query parameter in the URL.
      *
@@ -172,7 +192,7 @@
                         if (response.ok) {
                             const data = await response.json();
                             if (data.link) {
-                                window.location.href = data.link;
+                                window.location.href = safeUrl(data.link);
                             } else {
                                 throw new Error('No link received from server');
                             }

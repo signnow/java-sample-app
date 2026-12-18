@@ -33,17 +33,18 @@
         return Promise.reject(await response.json());
       })
       .then(({ data: { url }}) => {
-        document.body.innerHTML = `
-          <iframe
-            title="embedded signing"
-            class="min-vh-100 w-100 border-0"
-            src=${url}
-          >
-          </iframe>
-        `;
+        const iframe = document.createElement('iframe');
+        iframe.title = 'embedded signing';
+        iframe.className = 'min-vh-100 w-100 border-0';
+        iframe.src = url;
+        document.body.replaceChildren(iframe);
       })
       .catch((error) => {
-        alertMessage.innerHTML = error?.message || 'Something went wrong.<br>Please try again later.';
+        if (error?.message) {
+          alertMessage.textContent = error.message;
+        } else {
+          alertMessage.innerHTML = 'Something went wrong.<br>Please try again later.';
+        }
         loadingButton.classList.add('d-none');
         continueButton.classList.remove('d-none');
         alertMessage.classList.remove('d-none');
